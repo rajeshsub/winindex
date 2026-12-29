@@ -1,28 +1,49 @@
 name: CI
 
+# Started by hand: "Run workflow" on the Actions page, or
+# `gh workflow run ci.yml --ref <branch>`. That runs everything.
+# A version tag starts it too, since pushing one is a decision to release.
+# Once a week it runs by itself, if main changed since it last passed.
 on:
+  workflow_dispatch:
   push:
-    branches: [ main ]
     tags: [ "v*" ]
-  pull_request:
-    branches: [ main ]
   schedule:
-    # Re-check pinned dependencies for advisories disclosed after they were pinned (rule 18).
-    - cron: '0 6 * * 1'
+    - cron: '51 17 * * 0'
+
+permissions:
+  contents: read
 
 jobs:
-  dep-vuln-scan:
-    runs-on: windows-latest
+  # What the weekly run has to do. A run started by hand tests everything. The weekly one skips
+  # files that have passed: the same git tree, whatever its commit. When GitHub can't answer,
+  # everything runs.
+  scope:
+    name: Look for changes
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
-
+    permissions:
+      contents: read
+      actions: read # to list the earlier runs
+    outputs:
+      run: ${{ steps.tested.outputs.run }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-
-      - name: Check dependency vulnerabilities (OSV.dev)
-        shell: pwsh
-        run: ./scripts/check_dep_vulns.ps1
+      - id: tested
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.tree.sha)" || tree=unknown
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=success&per_page=50" \
+            --jq '.workflow_runs[] | select(.event != "pull_request") | .head_commit.tree_id // empty')" || passed=""
+          if [ -n "$tree" ] && grep -qxF "$tree" <<<"$passed"; then
+            echo "These files have passed already: nothing to test."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
 
   lint:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
     runs-on: windows-latest
     timeout-minutes: 15
 

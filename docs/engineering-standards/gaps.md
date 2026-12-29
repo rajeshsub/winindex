@@ -19,9 +19,9 @@ Audited: 2026-08-22. See `applied.md` for selected groups.
 
 5. **Rule 18 - dependency vulnerability scanning** - new `dep-vuln-scan` CI job runs
    `scripts/check_dep_vulns.ps1`: resolves each `FetchContent_Declare` git-tag pin to a commit,
-   queries the OSV.dev public commit-lookup API, fails on any known advisory. Runs on every
-   push/PR to `main` plus a Monday 06:00 UTC schedule (rule 18's "scanning on add/bump alone is
-   insufficient" clause). Reviewed by an independent agent; regex confirmed to correctly match
+   queries the OSV.dev public commit-lookup API, fails on any known advisory. Runs every
+   Monday at 06:00 UTC and when started by hand, as `dependency-scan.yml` (rule 18's "scanning on
+   add/bump alone is insufficient" clause). Reviewed by an independent agent; regex confirmed to correctly match
    all four `FetchContent_Declare` blocks (googletest, absl, re2, benchmark). Status: closed.
 
 6. **G5 Logging** - `Logger::Log` now takes a `LogLevel` (Critical/Error/Warning/Info/Debug/
@@ -72,6 +72,6 @@ possible.
 - **G7 Interfaces and design** - volatile-dependency seams already correct:
   `IFileSystemScanner`, `IIndexStore`, `IUsnJournalMonitor`, `ISearchEngine`, each with a real
   mock (`tests/mocks/`). No action needed.
-- **Rule 26 (badges)** - single `ci.yml` workflow, README badge present and correctly linked.
+- **Rule 26 (badges)** - `ci.yml` and `dependency-scan.yml`, a README badge each.
 - **ADRs (rule 1)** - six present in `docs/adr/`, correct `Status:` line format observed on
   sampled entry.

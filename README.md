@@ -8,6 +8,7 @@ Blazing fast file search for Windows. winindex builds a full index of your local
 ![Language](https://img.shields.io/badge/language-C%2B%2B20-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![CI](https://github.com/rajeshsub/winindex/actions/workflows/ci.yml/badge.svg)
+[![Dependency scan](https://github.com/rajeshsub/winindex/actions/workflows/dependency-scan.yml/badge.svg)](https://github.com/rajeshsub/winindex/actions/workflows/dependency-scan.yml)
 
 ---
 
@@ -180,7 +181,8 @@ winindex/
       winindex.rc   Resources (menus, dialogs, icon)
   tests/            GoogleTest/GoogleMock unit tests
   .github/
-    workflows/      CI: build+test on every push; release packages on tags
+    workflows/      CI: build+test, started by hand and once a week if main changed;
+                    release packages on tags; weekly dependency scan
   CMakeLists.txt
   CMakePresets.json
   build.bat         Convenience wrapper: build.bat [debug|release]
