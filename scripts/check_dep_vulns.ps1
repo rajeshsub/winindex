@@ -27,7 +27,7 @@ $failed = $false
 
 foreach ($m in $matches) {
     $name = $m.Groups[1].Value
-    $repoUrl = $m.Groups[2].Value.TrimEnd('.git')
+    $repoUrl = $m.Groups[2].Value -replace '\.git$', ''
     $tag = $m.Groups[3].Value
 
     Write-Host "=== $name ($repoUrl @ $tag) ==="
@@ -38,7 +38,8 @@ foreach ($m in $matches) {
         $refs = git ls-remote $repoUrl $tag
     }
     if (-not $refs) {
-        Write-Warning "Could not resolve $tag for $name - skipping (verify manually)."
+        Write-Host "::error::Could not resolve $tag for $name, so it was not checked."
+        $failed = $true
         continue
     }
     $commit = ($refs -split "\s+")[0]
@@ -49,7 +50,8 @@ foreach ($m in $matches) {
         $response = Invoke-RestMethod -Uri "https://api.osv.dev/v1/query" -Method Post `
             -Body $body -ContentType "application/json"
     } catch {
-        Write-Warning "OSV query failed for $name ($commit): $_"
+        Write-Host "::error::OSV query failed for $name ($commit), so it was not checked: $_"
+        $failed = $true
         continue
     }
 
@@ -65,7 +67,7 @@ foreach ($m in $matches) {
 }
 
 if ($failed) {
-    Write-Host "`nOne or more pinned dependencies have known vulnerabilities. Bump the pin or record a waiver."
+    Write-Host "`nA pinned dependency has a known vulnerability or could not be checked. Bump the pin or record a waiver."
     exit 1
 }
 

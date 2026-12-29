@@ -1,0 +1,25 @@
+name: Dependency scan
+
+# Checks the pinned dependencies against OSV.dev every week, changed or not: advisories appear
+# against versions that were clean when they were pinned (rule 18). Start it by hand after
+# changing a pin in CMakeLists.txt.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    # Linux: the script needs only PowerShell and git, and this starts sooner than Windows.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Check dependency vulnerabilities (OSV.dev)
+        shell: pwsh
+        run: ./scripts/check_dep_vulns.ps1
